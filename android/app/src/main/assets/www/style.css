@@ -670,6 +670,15 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 .q-detail { display: flex; justify-content: space-between; gap: 6px; min-width: 0; color: var(--muted); }
 .q-detail strong { color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .q-breakdown { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q-hist { align-items: center; }
+.q-waste strong { color: var(--warn); }
+.q-hist > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+.q-hist-bars { display: flex; align-items: flex-end; gap: 1px; height: 14px; flex: 1 1 auto; justify-content: flex-end; }
+.q-hist-bars i { width: 4px; border-radius: 1px; background: var(--ok, #22c55e); }
+.q-hist-bars i.q-hist-burn { background: var(--err); }
+.q-hist-bars i.q-hist-idle { background: var(--muted); opacity: .6; }
+.q-card-hist .q-dial { width: min(28cqh, 110px); }
+.q-card-hist .q-label { margin-top: 2px; }
 .q-alert { color: #f87171; font-weight: 700; }
 .q-foot .q-err { color: #fca5a5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .q-ov-hero { flex: 1; display: flex; justify-content: space-around; align-items: center; gap: 12px; min-height: 0; padding: 6px 0; }
@@ -1888,6 +1897,11 @@ html.beat-4 .w-onair.on .oa-sign { box-shadow: 0 0 34px rgba(239, 68, 68, .9); }
 .aq-main { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 0; }
 .aq-v { font-size: min(40cqh, 22cqw); font-weight: 400; color: var(--c, var(--text)); line-height: 1; }
 .aq-c { font-size: clamp(11px, 8cqh, 15px); color: var(--muted); }
+.wi-main { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 0; }
+.wi-v { font-size: min(30cqh, 16cqw); line-height: 1; }
+.wi-dir { display: inline-block; font-size: min(26cqh, 14cqw); line-height: 1; color: var(--accent, var(--text)); transition: transform .4s; }
+.wi-g, .wi-uv { font-size: clamp(11px, 8cqh, 15px); }
+.wi-uv { color: var(--c, inherit); }
 .aq-chips { display: flex; gap: 5px; flex-wrap: wrap; overflow: hidden; max-height: 24px; }
 @container (max-height: 100px) { .w-air .aq-chips { display: none; } }
 
@@ -2561,7 +2575,7 @@ body[data-theme="white"] .ic.play { color: #fff; }
 body[data-theme="white"] :is(.status .smini, .status .upd, .sess .tl, .w-onair.on .oa-sub) { color: var(--muted); }
 
 /* Dark-theme accents and translucent white fills need their own palette on a white surface. */
-body[data-theme="white"] :is(.t-label, .s-label, .m-row span:last-child, .ct-n, .aq-v,
+body[data-theme="white"] :is(.t-label, .s-label, .m-row span:last-child, .ct-n, .aq-v, .wi-dir, .wi-uv,
   .fh-line, .fh-days .today, .mq-v, .ag-when, .ag-big-s, .nu-when) {
   color: var(--text);
 }

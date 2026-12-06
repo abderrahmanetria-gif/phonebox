@@ -63,4 +63,33 @@ public sealed class ClaudeQuotaCacheTests
         }
         finally { Directory.Delete(dir, true); }
     }
+
+    [Fact]
+    public void HistoryKeepsEachWindowsPeakAcrossReadingsAndRestarts()
+    {
+        var (monitor, dir) = New();
+        try
+        {
+            monitor.RecordClaudeHistory([new QuotaLimit("5-hour session", 40, 1_000_000, 18_000, "normal")]);
+            // same window (reset moved a few seconds), lower reading: the peak stays
+            monitor.RecordClaudeHistory([new QuotaLimit("5-hour session", 30, 1_002_000, 18_000, "normal"),
+                new QuotaLimit("Weekly", 12, 9_000_000, 604_800, "normal")]);
+            // next 5-hour window, and a window without a reset time is not recorded
+            monitor.RecordClaudeHistory([new QuotaLimit("5-hour session", 97, 19_000_000, 18_000, "normal"),
+                new QuotaLimit("5-hour session", 5, null, 18_000, "normal")]);
+            var restarted = new QuotaMonitor(NullLogger<QuotaMonitor>.Instance) { ClaudeCachePath = monitor.ClaudeCachePath };
+            var h = restarted.ClaudeHistory();
+            Assert.Equal(new[] { ("5-hour session", 40.0), ("Weekly", 12.0), ("5-hour session", 97.0) }, h.Select(w => (w.Label, w.Percent)));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void HistoryKeepsTheNewest60WindowsPerLabel()
+    {
+        var limits = Enumerable.Range(0, 70).Select(i => new QuotaLimit("5-hour session", i, i * 18_000_000L, 18_000, "normal"));
+        var h = QuotaMonitor.MergeHistory([], limits);
+        Assert.Equal(60, h.Count);
+        Assert.Equal(10, h[0].Percent);
+    }
 }

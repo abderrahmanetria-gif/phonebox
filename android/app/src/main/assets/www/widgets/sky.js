@@ -129,6 +129,37 @@ W.air = {
   },
 };
 
+// WHO UV index bands
+export const UV_BANDS = [[2, 'Low', '#22c55e'], [5, 'Moderate', '#eab308'], [7, 'High', '#f97316'], [10, 'Very high', '#ef4444'], [1e9, 'Extreme', '#a855f7']];
+// Wind now (speed, gusts, where it blows to) and the UV index now, from the shared forecast.
+W.wind = {
+  needs: ['weather'],
+  create(box) {
+    const city = h('span', 'w-sub'), arrow = h('span', 'wi-dir', '↓'), speed = h('span', 'wi-v', '—'), gust = h('div', 'wi-g muted'), uv = h('div', 'wi-uv');
+    box.append(h('div', 'w-title', en('Wind & UV'), city), h('div', 'wi-main', arrow, speed), gust, uv);
+    return {
+      update() {
+        const c = D.weather?.current;
+        city.textContent = cfg.weather?.city || '';
+        if (!Number.isFinite(c?.wind_speed_10m)) {
+          speed.textContent = '—'; uv.textContent = ''; arrow.hidden = true;
+          gust.textContent = D.weather === null ? t('w.loading') : t('w.weatherUnavailable');
+          return;
+        }
+        // Open-Meteo answers in km/h; Fahrenheit users get mph
+        const mph = cfg.weather?.unit === 'fahrenheit', v = (x) => Math.round(mph ? x / 1.609 : x), unit = mph ? 'mph' : 'km/h';
+        speed.textContent = `${v(c.wind_speed_10m)} ${unit}`;
+        arrow.hidden = !Number.isFinite(c.wind_direction_10m);
+        arrow.style.transform = `rotate(${c.wind_direction_10m || 0}deg)`;
+        gust.textContent = Number.isFinite(c.wind_gusts_10m) ? `${tp('Gusts')} ${v(c.wind_gusts_10m)} ${unit}` : '';
+        const band = Number.isFinite(c.uv_index) ? UV_BANDS.find((b) => c.uv_index <= b[0]) : null;
+        uv.textContent = band ? `UV ${Math.round(c.uv_index)} · ${tp(band[1])}` : '';
+        if (band) uv.style.setProperty('--c', band[2]); else uv.style.removeProperty('--c');
+      },
+    };
+  },
+};
+
 // The moon tonight, drawn to its phase, with the next full and new moon.
 W.moon = {
   needs: ['tick'],

@@ -26,7 +26,7 @@
     ['snip', 'Snip', '✂️', '#14b8a6'], ['taskmgr', 'Task Manager', '📊', '#22c55e'], ['mute', 'Mute', '🔇', '#f59e0b'],
     ['screenoff', 'Screen Off', '🌙', '#8b5cf6'], ['lock', 'Lock', '🔒', '#ef4444'], ['settings', 'Settings', '⚙️', '#94a3b8'],
   ].map(([id, label, icon, color]) => ({ id, label, icon, color, cmd: id === 'mute' ? 'builtin:mute' : 'demo', args: null, toggle: false }));
-  const PAGES = ['home', 'dashboard', 'ai', 'work', 'system', 'procs', 'deck', 'music', 'status', 'ambient', 'world', 'daily', 'markets', 'feeds', 'focus', 'calm', 'clock', 'automation', 'planner', 'nightstand', 'weekend', 'focuswork',
+  const PAGES = ['home', 'dashboard', 'ai', 'work', 'system', 'procs', 'deck', 'music', 'status', 'ambient', 'weather', 'world', 'daily', 'markets', 'feeds', 'focus', 'calm', 'clock', 'automation', 'planner', 'nightstand', 'weekend', 'focuswork',
     'codexbar', 'devops', 'audio-deck', 'stream-deck', 'meeting-deck', 'development-deck', 'music-deck', 'system-deck', 'desktop'];
 
   let catalog = null;
@@ -445,7 +445,13 @@
       // off by default, so it shows only where a widget or the shared list picks Ollama
       { id: 'ollama', name: 'Ollama', plan: '$14.50 left', updatedAt: n - 150e3, extra: 'Purchased $25.00', error: null, codex: null, source: 'local', limits: [
         { label: 'Monthly', percent: 27.5, resetsAt: n + 18 * 86400e3, windowSec: 2592000 }] },
-    ] };
+    ], claudeHistory: [
+      ...[18, 64, 100, 45, 9, 71, 98, 52, 23, 80, 100, 37].map((percent, i) => ({ label: '5-hour session', percent, resetsAt: n - (12 - i) * 6 * 3600e3, windowSec: 18000 })),
+      ...[61, 88, 97, 74].map((percent, i) => ({ label: 'Weekly', percent, resetsAt: n - (4 - i) * 7 * 86400e3, windowSec: 604800 })),
+      ...[6, 14, 31, 4].map((percent, i) => ({ label: 'Weekly · Fable', percent, resetsAt: n - (4 - i) * 7 * 86400e3, windowSec: 604800 })),
+    ], claudeLogs: { from: n - 3 * 86400e3, to: n, totalTokens: 98_400_000, hitPercent: 96.2, missTokens: 1_840_000, misses: 23, subagentTokens: 7_900_000,
+      models: [{ model: 'claude-opus-5-5', tokens: 81_000_000 }, { model: 'claude-sonnet-5-5', tokens: 15_200_000 }, { model: 'claude-haiku-5-5', tokens: 2_200_000 }],
+      wasteByProject: [{ project: 'api-gateway', tokens: 980_000 }, { project: 'docs-site', tokens: 610_000 }, { project: 'infra', tokens: 250_000 }] } };
   }
 
   function work() {

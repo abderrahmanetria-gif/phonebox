@@ -64,9 +64,10 @@ W.weather = {
 W.forecast = {
   needs: ['weather'],
   create(box, { o }) {
-    const daily = o.mode === 'daily';
+    // 'daily5': the same daily forecast, capped at five days
+    const daily = o.mode === 'daily' || o.mode === 'daily5', days = o.mode === 'daily5' ? 5 : 7;
     const row = h('div', 'fc');
-    box.append(h('div', 'w-title', en(daily ? '7-day forecast' : 'Next hours'), h('span', 'w-sub', '')), row);
+    box.append(h('div', 'w-title', en(daily ? `${days}-day forecast` : 'Next hours'), h('span', 'w-sub', '')), row);
     return {
       update() {
         const w = D.weather;
@@ -74,7 +75,7 @@ W.forecast = {
         box.querySelector('.w-sub').textContent = cfg.weather?.city || '';
         const vertical = box.clientHeight > box.clientWidth * 0.9;
         const room = vertical ? box.clientHeight - 30 : box.clientWidth - 16;
-        const n = Math.max(3, Math.min(daily ? 7 : 12, Math.floor(room / (vertical ? 30 : 50))));
+        const n = Math.max(3, Math.min(daily ? days : 12, Math.floor(room / (vertical ? 30 : 50))));
         row.classList.toggle('vert', vertical);
         const cells = [];
         if (daily) {
@@ -645,6 +646,44 @@ W.quotas = {
       return card;
     };
 
+    // Finished Claude windows by how they ended: hit the limit, used without hitting it, or mostly left unused.
+    const usageClass = (pct) => pct >= 95 ? 'burn' : pct < 30 ? 'idle' : 'ok';
+    const MARK = { burn: '🔥', ok: '✅', idle: '💤' };
+    const renderClaudeHistory = () => {
+      const done = (D.quotas?.claudeHistory || []).filter((w) => w.resetsAt <= Date.now());
+      if (!done.length) return null;
+      const rows = [...new Set(done.map((w) => w.label))].map((label) => {
+        const ws = done.filter((w) => w.label === label);
+        const n = { burn: 0, ok: 0, idle: 0 };
+        for (const w of ws) n[usageClass(w.percent)]++;
+        const bars = h('span', 'q-hist-bars', ...ws.slice(-14).map((w) => {
+          const b = h('i', 'q-hist-' + usageClass(w.percent));
+          b.style.height = Math.max(10, Math.min(100, w.percent)) + '%';
+          return b;
+        }));
+        return h('div', 'q-detail q-hist', h('span', null, quotaText(label)), bars,
+          h('strong', null, rich(Object.keys(n).map((k) => `${MARK[k]}${n[k]}`).join(' '))));
+      });
+      return h('div', 'q-details',
+        h('div', 'q-detail q-breakdown', h('span', null, rich(`${tp('History')} · ${MARK.burn} ${tp('Burned')} · ${MARK.ok} ${tp('Saved')} · ${MARK.idle} ${tp('Underused')}`))),
+        ...rows);
+    };
+
+    // Where the week's tokens went, from Claude Code's logs: cache reuse, context sent again, subagents, models.
+    const renderClaudeLogs = () => {
+      const s = D.quotas?.claudeLogs;
+      if (!s?.totalTokens) return null;
+      const pct = (n) => Math.round((100 * n) / s.totalTokens);
+      const row = (label, value, cls = '') => h('div', 'q-detail' + cls, h('span', null, label), h('strong', null, value));
+      return h('div', 'q-details',
+        row(tp('Claude Code logs'), tokens(s.totalTokens)),
+        row(tpv('Cache hit {pct}%', { pct: Math.round(s.hitPercent) }),
+          tpv('Context re-sent {count}× · {n}', { count: s.misses, n: tokens(s.missTokens) }), s.misses ? ' q-waste' : ''),
+        s.wasteByProject?.length ? row(tp('Wasted in'), s.wasteByProject.map((p) => `${p.project} ${tokens(p.tokens)}`).join(' · '), ' q-waste') : null,
+        row(tpv('Subagents {pct}%', { pct: pct(s.subagentTokens) }),
+          (s.models || []).slice(0, 3).map((m) => `${m.model.replace(/^claude-/, '')} ${pct(m.tokens)}%`).join(' · ')));
+    };
+
     const render = () => {
       if (!D.quotas) return;
       const want = getProviders();
@@ -703,6 +742,11 @@ W.quotas = {
           if (c.totalInput != null || c.totalOutput != null) details.append(h('div', 'q-detail q-breakdown', tpv('In {in} · Out {out} · Cached {cached} · Reasoning {reasoning}', { in: tokens(c.totalInput), out: tokens(c.totalOutput), cached: tokens(c.totalCached), reasoning: tokens(c.totalReasoning) })));
           if (c.lastInput != null && c.contextWindow) details.append(h('div', 'q-detail q-breakdown', tpv('Last input {n} / {max} context window', { n: tokens(c.lastInput), max: tokens(c.contextWindow) })));
           if (details.childNodes.length) card.append(details);
+        }
+        if (p.id === 'claude') {
+          const extra = [renderClaudeHistory(), renderClaudeLogs()].filter(Boolean);
+          card.classList.toggle('q-card-hist', extra.length > 0); // smaller rings leave room for the rows below
+          card.append(...extra);
         }
         card.append(h('div', 'q-foot', h('span', p.extra?.startsWith('Limit reached') ? 'q-alert' : null, quotaText(p.extra) || ''), p.error ? h('span', 'q-err', p.error) : h('span')));
 

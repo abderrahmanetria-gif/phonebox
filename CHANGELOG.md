@@ -18,6 +18,17 @@ or, when it is down, its status code and why. Add it from the page editor's cata
   [robsonbaioco](https://github.com/robsonbaioco)).
 - Power controls widget: choose which of the sleep, restart and shutdown buttons it shows (part of #1308, request by
   [muditdua](https://github.com/muditdua)).
+- **Claude quota history**: the agent keeps the peak usage of each finished Claude window (5-hour, weekly, weekly per
+  model, the newest 60 of each) in `claude-quota-history.json`, and the Claude card in **AI Quotas** shows them as bars
+  with a count: 🔥 burned (reached 95 % or more), ✅ saved (used without hitting the limit), 💤 underused (under 30 %).
+  Below that, where the running week's tokens went, from Claude Code's own logs (`~/.claude/projects`, read on from
+  where the last pass stopped; only each reply's usage numbers, model, time and project folder name, never any text):
+  the share read from the cache, how often and how much context was sent again in the middle of a chat (the cache
+  expired or the prompt's start changed) and in which projects, the subagents' share and each model's share.
+- **Weather page template**: current conditions with humidity, a 5-day and an hourly forecast, wind & UV, sun & moon
+  and air quality on one page. The new **Wind & UV** widget shows the wind speed, gusts and direction (mph with
+  Fahrenheit) and the UV index now with its WHO band, from the same Open-Meteo request as the other weather widgets.
+  The Forecast widget gains a **Next 5 days** range.
 
 ## 0.10.13 — 2026-12-05
 

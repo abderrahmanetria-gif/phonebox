@@ -15,6 +15,9 @@ namespace PhoneBox.Agent;
 public sealed record QuotaLimit(string Label, double Percent, long? ResetsAt, long? WindowSec, string Severity,
     string? ResetDescription = null, double? DeltaPercent = null, double? ExpectedPercent = null, bool? PaceOnTrack = null);
 
+/// <summary>One Claude quota window and the highest usage it reached (milliseconds since the epoch for the reset).</summary>
+public sealed record QuotaWindow(string Label, long ResetsAt, long? WindowSec, double Percent);
+
 public sealed record CodexUsage(string? Model, string? Effort, long? TotalInput, long? TotalCached,
     long? TotalOutput, long? TotalReasoning, long? TotalTokens, long? LastInput, long? LastOutput,
     long? ContextWindow, long UpdatedAt);
@@ -469,6 +472,72 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
     internal void SaveClaudeCache(QuotaProvider reading) =>
         WriteShared(ClaudeCachePath, JsonSerializer.Serialize(reading, ConfigStore.WriteOpts));
 
+    /// <summary>Past Claude windows (5-hour, weekly, weekly per model): the highest usage each reached before it reset.</summary>
+    internal string ClaudeHistoryPath => Path.Combine(Path.GetDirectoryName(ClaudeCachePath)!, "claude-quota-history.json");
+
+    /// <summary>Claude Code's logs (~/.claude/projects), for where the tokens went. Tests give a folder of their own.</summary>
+    internal ClaudeLogs Logs { get; init; } = new(Path.Combine(Home, ".claude", "projects"));
+
+    /// <summary>Token use from Claude Code's logs over the running weekly window (the last 7 days without a reading).</summary>
+    public ClaudeLogStats? ClaudeLogStats()
+    {
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var week = _claude?.Limits.FirstOrDefault(l => l.Label == "Weekly" && l.ResetsAt > now && l.WindowSec is not null);
+        return Logs.Stats(week is { ResetsAt: { } r, WindowSec: { } w } ? r - w * 1000 : now - 7 * 86_400_000L, now);
+    }
+
+    private const int HistoryPerLabel = 60;
+    private readonly object _historyGate = new();
+    private List<QuotaWindow>? _claudeHistory;
+
+    /// <summary>The recorded Claude windows, oldest first; the running ones included.</summary>
+    public IReadOnlyList<QuotaWindow> ClaudeHistory()
+    {
+        lock (_historyGate) return [.. _claudeHistory ??= ReadClaudeHistory()];
+    }
+
+    private List<QuotaWindow> ReadClaudeHistory()
+    {
+        try
+        {
+            if (File.Exists(ClaudeHistoryPath))
+                return JsonSerializer.Deserialize<List<QuotaWindow>>(File.ReadAllText(ClaudeHistoryPath), ConfigStore.WriteOpts) ?? [];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
+        {
+            log.LogDebug("claude quota history: {Msg}", ex.Message);
+        }
+        return [];
+    }
+
+    internal void RecordClaudeHistory(IEnumerable<QuotaLimit> limits)
+    {
+        string json;
+        lock (_historyGate)
+        {
+            _claudeHistory = MergeHistory(_claudeHistory ??= ReadClaudeHistory(), limits);
+            json = JsonSerializer.Serialize(_claudeHistory, ConfigStore.WriteOpts);
+        }
+        WriteShared(ClaudeHistoryPath, json);
+    }
+
+    /// <summary>Adds each reading to its window (same label, same reset), keeping the highest percent; newest 60 per label.</summary>
+    internal static List<QuotaWindow> MergeHistory(List<QuotaWindow> history, IEnumerable<QuotaLimit> limits)
+    {
+        var list = history.ToList();
+        foreach (var l in limits)
+        {
+            if (l.ResetsAt is not { } r) continue; // a 5-hour window that hasn't started has no reset time
+            // the reported reset time of one window can move by a few seconds between readings
+            var i = list.FindIndex(w => w.Label == l.Label && Math.Abs(w.ResetsAt - r) < 600_000);
+            if (i < 0) list.Add(new QuotaWindow(l.Label, r, l.WindowSec, l.Percent));
+            else list[i] = list[i] with { ResetsAt = r, Percent = Math.Max(list[i].Percent, l.Percent) };
+        }
+        return list.GroupBy(w => w.Label)
+            .SelectMany(g => g.OrderByDescending(w => w.ResetsAt).Take(HistoryPerLabel))
+            .OrderBy(w => w.ResetsAt).ToList();
+    }
+
     private async Task RunUsageLoopAsync(CancellationToken ct)
     {
         LoadClaudeCache(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
@@ -831,6 +900,7 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
             }
             _claude = new QuotaProvider("claude", "Claude", plan, limits, extra, nowMs, null);
             SaveClaudeCache(_claude);
+            RecordClaudeHistory(limits);
             return (ClaudeResult.Ok, null);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
