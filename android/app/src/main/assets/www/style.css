@@ -670,22 +670,40 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 .q-detail { display: flex; justify-content: space-between; gap: 6px; min-width: 0; color: var(--muted); }
 .q-detail strong { color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .q-breakdown { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.q-hist { align-items: center; }
+/* Claude card with history and log rows: rings on the left, rows on the right; stacked when the card is narrow.
+   Named container: the card's width decides, while cqh units and the unnamed height queries still read the widget. */
+.q-card-hist { container: qcard / inline-size; }
+.q-body { flex: 1; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.q-body > .q-rings { flex: 0 0 auto; margin-block: 0; }
+.q-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; overflow: hidden; }
+.q-side .q-details { font-size: 12px; gap: 4px; padding: 6px 0 0; }
+.q-side .q-detail strong { white-space: normal; text-align: end; }
+.q-side .q-breakdown { white-space: normal; }
+.q-sec { font-weight: 650; color: var(--text); }
+.q-card-hist .q-dial { width: min(24cqh, 96px); }
+.q-card-hist .q-label { margin-top: 2px; }
+@container qcard (min-width: 440px) {
+  .q-body { flex-direction: row; align-items: center; gap: 16px; }
+  .q-body > .q-rings { flex: 1 1 0; }
+  .q-side { flex: 1.3 1 0; justify-content: center; padding-inline-start: 14px; border-inline-start: 1px solid var(--line); }
+  .q-side .q-details { font-size: 13px; }
+  .q-side .q-details:first-child { border-top: 0; padding-top: 0; }
+  .q-card-hist .q-dial { width: min(46cqh, 150px); }
+}
+.q-hist { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; row-gap: 3px; align-items: center; }
 .q-waste strong { color: var(--warn); }
-.q-hist > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
-.q-hist-bars { display: flex; align-items: flex-end; gap: 1px; height: 14px; flex: 1 1 auto; justify-content: flex-end; }
-.q-hist-bars i { width: 4px; border-radius: 1px; background: var(--ok, #22c55e); }
+.q-hist > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q-hist-bars { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: flex-end; gap: 2px; height: 18px; }
+.q-hist-bars i { flex: 1 1 0; max-width: 10px; border-radius: 2px; background: var(--ok, #22c55e); }
 .q-hist-bars i.q-hist-burn { background: var(--err); }
 .q-hist-bars i.q-hist-idle { background: var(--muted); opacity: .6; }
-.q-card-hist .q-dial { width: min(28cqh, 110px); }
-.q-card-hist .q-label { margin-top: 2px; }
 .q-alert { color: #f87171; font-weight: 700; }
 .q-foot .q-err { color: #fca5a5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .q-ov-hero { flex: 1; display: flex; justify-content: space-around; align-items: center; gap: 12px; min-height: 0; padding: 6px 0; }
 .q-ov-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
 .q-ov-lbl { font-size: 11px; color: var(--muted); white-space: nowrap; }
 .q-ov-val { font-size: clamp(18px, 8cqh, 26px); font-weight: 600; color: var(--text); white-space: nowrap; }
-@container (max-height: 200px) { .q-reset, .q-pace, .q-foot, .q-details { display: none; } .q-dial { width: min(58cqh, 124px); } }
+@container (max-height: 200px) { .q-reset, .q-pace, .q-foot, .q-details, .q-side { display: none; } .q-dial { width: min(58cqh, 124px); } }
 @container (max-width: 420px) { .q-grid { flex-direction: column; } }
 
 /* ---------- sessions & GitHub ---------- */

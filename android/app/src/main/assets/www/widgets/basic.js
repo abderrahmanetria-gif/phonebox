@@ -665,7 +665,7 @@ W.quotas = {
           h('strong', null, rich(Object.keys(n).map((k) => `${MARK[k]}${n[k]}`).join(' '))));
       });
       return h('div', 'q-details',
-        h('div', 'q-detail q-breakdown', h('span', null, rich(`${tp('History')} · ${MARK.burn} ${tp('Burned')} · ${MARK.ok} ${tp('Saved')} · ${MARK.idle} ${tp('Underused')}`))),
+        h('div', 'q-detail q-breakdown q-sec', h('span', null, rich(`${tp('History')} · ${MARK.burn} ${tp('Burned')} · ${MARK.ok} ${tp('Saved')} · ${MARK.idle} ${tp('Underused')}`))),
         ...rows);
     };
 
@@ -676,7 +676,7 @@ W.quotas = {
       const pct = (n) => Math.round((100 * n) / s.totalTokens);
       const row = (label, value, cls = '') => h('div', 'q-detail' + cls, h('span', null, label), h('strong', null, value));
       return h('div', 'q-details',
-        row(tp('Claude Code logs'), tokens(s.totalTokens)),
+        row(tp('Claude Code logs'), tokens(s.totalTokens), ' q-sec'),
         row(tpv('Cache hit {pct}%', { pct: Math.round(s.hitPercent) }),
           tpv('Context re-sent {count}× · {n}', { count: s.misses, n: tokens(s.missTokens) }), s.misses ? ' q-waste' : ''),
         s.wasteByProject?.length ? row(tp('Wasted in'), s.wasteByProject.map((p) => `${p.project} ${tokens(p.tokens)}`).join(' · '), ' q-waste') : null,
@@ -733,7 +733,9 @@ W.quotas = {
             pace ? h('div', 'q-pace ' + pace.cls, pace.text) : null));
         }
         if (!p.limits.length) rings.appendChild(h('div', 'q-reset', tp('No data')));
-        card.append(rings);
+        const extra = p.id === 'claude' ? [renderClaudeHistory(), renderClaudeLogs()].filter(Boolean) : [];
+        if (extra.length) card.classList.add('q-card-hist'); // rings beside the history and log rows, stacked on a narrow card
+        card.append(extra.length ? h('div', 'q-body', rings, h('div', 'q-side', ...extra)) : rings);
         if (p.id === 'codex' && p.codex && isSessionDetailsEnabled()) {
           const c = p.codex;
           const details = h('div', 'q-details');
@@ -742,11 +744,6 @@ W.quotas = {
           if (c.totalInput != null || c.totalOutput != null) details.append(h('div', 'q-detail q-breakdown', tpv('In {in} · Out {out} · Cached {cached} · Reasoning {reasoning}', { in: tokens(c.totalInput), out: tokens(c.totalOutput), cached: tokens(c.totalCached), reasoning: tokens(c.totalReasoning) })));
           if (c.lastInput != null && c.contextWindow) details.append(h('div', 'q-detail q-breakdown', tpv('Last input {n} / {max} context window', { n: tokens(c.lastInput), max: tokens(c.contextWindow) })));
           if (details.childNodes.length) card.append(details);
-        }
-        if (p.id === 'claude') {
-          const extra = [renderClaudeHistory(), renderClaudeLogs()].filter(Boolean);
-          card.classList.toggle('q-card-hist', extra.length > 0); // smaller rings leave room for the rows below
-          card.append(...extra);
         }
         card.append(h('div', 'q-foot', h('span', p.extra?.startsWith('Limit reached') ? 'q-alert' : null, quotaText(p.extra) || ''), p.error ? h('span', 'q-err', p.error) : h('span')));
 

@@ -23,7 +23,7 @@ test('the Claude card shows burned, saved and underused windows per limit', asyn
   await page.evaluate(() => {
     localStorage.clear();
     localStorage.setItem('pb-demo-config', JSON.stringify({ night: { enabled: false }, shortcuts: [], display: { idleReturnSec: 0 },
-      pages: [{ id: 'q', title: 'Quotas', widgets: [{ id: 'q1', type: 'quotas', x: 0, y: 0, w: 6, h: 6, options: { providers: ['claude'] } }] }] }));
+      pages: [{ id: 'q', title: 'Quotas', widgets: [{ id: 'q1', type: 'quotas', x: 0, y: 0, w: 12, h: 6, options: { providers: ['claude'] } }] }] }));
   });
   await page.goto('/panel/');
   await expect(page.locator('.w-quotas')).toHaveCount(1);
@@ -45,4 +45,9 @@ test('the Claude card shows burned, saved and underused windows per limit', asyn
   await expect(card).toContainText('api-gateway 120.0k');
   await expect(card).toContainText('Subagents 25%');
   await expect(card).toContainText('opus-5-5 90% · haiku-5-5 10%');
+  // a wide card puts the rows beside the rings, not under them
+  const ring = await page.locator('.q-body .q-rings').boundingBox();
+  const side = await page.locator('.q-side').boundingBox();
+  expect(side.x).toBeGreaterThanOrEqual(ring.x + ring.width);
+  await page.screenshot({ path: 'test-results/claude-quota-card.png' });
 });
